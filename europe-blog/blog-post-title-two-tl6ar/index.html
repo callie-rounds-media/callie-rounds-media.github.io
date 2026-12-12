@@ -2674,22 +2674,23 @@ html:root{--body-font-font-family:"adobe-garamond-pro","EB Garamond",Georgia,ser
     var btn = form.querySelector('button[type="submit"], input[type="submit"], button');
     if (btn) { btn.disabled = true; btn.dataset.label = btn.textContent; btn.textContent = "Sending..."; }
     var name = (val(form, 'input[name="fname"]') + " " + val(form, 'input[name="lname"]')).trim();
+    var fd = new FormData();
+    fd.append("_subject", "New message from your website: " + name);
+    fd.append("_template", "table");
+    fd.append("_captcha", "false");
+    fd.append("Name", name);
+    fd.append("Email", em ? em.value.trim() : "");
+    fd.append("Message", msg ? msg.value.trim() : "");
+    fd.append("_replyto", em ? em.value.trim() : "");
     fetch(FORM_ENDPOINT, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Accept": "application/json" },
-      body: JSON.stringify({
-        _subject: "New message from your website: " + name,
-        _template: "table",
-        _captcha: "false",
-        _replyto: em ? em.value.trim() : "",
-        Name: name,
-        Email: em ? em.value.trim() : "",
-        Message: msg ? msg.value.trim() : "",
-        Page: location.href
-      })
+      headers: { "Accept": "application/json" },
+      body: fd,
+      referrer: location.href,
+      referrerPolicy: "unsafe-url"
     }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (res) {
-        if (!res.ok || res.j.success === "false" || res.j.success === false) throw new Error(res.j.message || "send failed");
+        if (!res.ok || String(res.j.success) !== "true") throw new Error(res.j.message || "send failed");
         var box = form.closest(".form-wrapper") || form.parentNode;
         var done = document.createElement("div");
         done.className = "form-submission-text";
